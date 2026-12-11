@@ -5,57 +5,21 @@ from typing import List, Dict, Any
 
 mcp = FastMCP("FoodAI-Location")
 
-TWOGIS_API_KEY = os.getenv("TWO_GIS_API_KEY")
-TWOGIS_PLACES_URL = "https://twogis-proxy.zherdevdenis25.workers.dev/3.0/items"
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from agents.location import find_restaurants as find
 
 @mcp.tool()
-async def find_restaurants(latitude: float, longitude: float, budget: int) -> List[Dict[str, Any]]:
-    point = f"{longitude},{latitude}"
+async def find_restaurants(latitude:float,longitude:float,radius_m:int=2000,limit:int=10) -> list:
+    async with httpx.AsyncClient(timeout=2.5) as client:
+        return await find(client,latitude,longitude,radius_m,limit)
 
-    params = {
-        "q": "ресторан",
-        "point": point,
-        "radius": 1000,
-        "key": TWOGIS_API_KEY,
-        "fields": "items.point,items.address_name,items.rubrics",
-        "page_size": 10
-    }
+@mcp.tool()
+async def locate_restaurant(name: str, latitude: float, longitude: float) -> Dict[str, Any]:
+    from places import locate_restaurant as lookup_place
 
-    try:
-        async with httpx.AsyncClient() as client:
-            response = await client.get(TWOGIS_PLACES_URL, params=params, timeout=15.0)
-            data = response.json()
-            print(f"2GIS RESPONSE: {data}")
-
-            if data.get("meta", {}).get("code") != 200:
-                return []
-    except Exception as e:
-        print(f"Ошибка 2GIS: {e}")
-        return []
-
-    if "result" not in data or "items" not in data["result"]:
-        return []
-
-    restaurants = []
-    for item in data["result"]["items"]:
-        name = item.get("name")
-        address = item.get("address_name", "Адрес не указан")
-        point_data = item.get("point", {})
-        lat = point_data.get("lat")
-        lon = point_data.get("lon")
-        rubrics = item.get("rubrics", [])
-        cuisine = rubrics[0].get("name", "Заведение") if rubrics else "Заведение"
-
-        if name and lat and lon:
-            restaurants.append({
-                "name": name,
-                "address": address,
-                "lat": lat,
-                "lon": lon,
-                "cuisine": cuisine,
-            })
-
-    return restaurants
+    return await lookup_place(name, latitude, longitude)
 
 @mcp.tool()
 async def get_route(start_lat: float, start_lon: float, end_lat: float, end_lon: float, mode: str = "driving") -> Dict[str, Any]:
