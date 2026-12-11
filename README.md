@@ -1,6 +1,3 @@
-# FoodAI Location MCP Server
+# FoodAI Location MCP
 
-Этот MCP-сервер предоставляет инструмент `find_restaurants` для поиска ресторанов быстрого питания рядом с пользователем.
-
-## Инструменты
-- `find_restaurants(latitude, longitude, budget)` — возвращает список ресторанов.
+`find_restaurants(latitude, longitude, radius_m=2000, limit=10)` возвращает ближайшие заведения 2ГИС. Для поиска нужен `TWO_GIS_API_KEY`. Поле `gis_id` относится к конкретному филиалу. Доступны также `locate_restaurant` и `get_route`. Основное приложение вызывает поиск внутри процесса FastAPI.
